@@ -20,6 +20,8 @@ formulation, and its attributes and properties.
   - pinned curves, to compare up to three parameter settings with the current one
   - formulas (rendered with KaTeX), a table of attributes with current values,
     key properties, typical applications and related distributions
+  - a worked example in Python (SciPy and NumPy) and, where Excel has a built-in
+    function for the distribution, in Excel (Microsoft 365)
 - **Two-dimensional pages** add a heat map with contours, the marginal
   distributions, and a conditional slice.
 - **Tools**: a clickable map of how the distributions relate, and a central
@@ -62,7 +64,8 @@ any repository name without configuration.
 ```
 src/
   math/            special functions, random number generation, numeric helpers
-  distributions/   one file per distribution, plus the registry and relationships
+  distributions/   one file per distribution, plus the registry, relationships
+                   and the Python / Excel examples
   i18n/            the translation layer and the English text
   components/      charts and panels
   pages/           the page for each kind of content
@@ -80,10 +83,12 @@ tests/             numerical and content checks
    `\text{…}`, add their translations to `zh/texPhrases.ts`.
 4. Give it a position in `mapLayout`, and optionally some relationships, in
    `src/distributions/relationships.ts`.
-5. Run `npm test`. The tests check every registered distribution automatically:
+5. Add its Python example, and its Excel formulas if Excel has a built-in
+   function for it, to `src/distributions/usage.ts`.
+6. Run `npm test`. The tests check every registered distribution automatically:
    that the density integrates to the CDF, that the stated moments match
    numerical integration, that samples have the right mean, that all formulas
-   are valid LaTeX, and that no text is missing.
+   are valid LaTeX, and that no text or code example is missing.
 
 ## Add a language
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { intervalProbability, quantile } from '../distributions/core';
 import type { Interval, IntervalType, Params, UnivariateDistribution } from '../distributions/types';
 import { useI18n } from '../i18n';
-import { formatNumber } from '../math/numeric';
+import { texNumber } from '../math/numeric';
 import { Tex } from './Tex';
 
 interface Props {
@@ -15,10 +15,6 @@ interface Props {
 }
 
 const TYPES: IntervalType[] = ['between', 'left', 'right', 'outside'];
-
-function texNumber(value: number): string {
-  return formatNumber(value).replace('−', '-');
-}
 
 /** The event as a LaTeX expression, e.g. P(-1 ≤ X ≤ 1). */
 function eventTex({ type, a, b }: Interval): string {

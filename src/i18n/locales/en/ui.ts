@@ -116,6 +116,44 @@ export const ui = {
   'related.to': 'leads to',
   'related.from': 'arises from',
 
+  'usage.title': 'Use it in Python and Excel',
+  'usage.intro':
+    'A worked example with the default parameters, {params}. Replace the numbers with your own.',
+  'usage.python': 'Python (SciPy and NumPy)',
+  'usage.excel': 'Excel (Microsoft 365)',
+  'usage.excelHint':
+    'Paste a formula into a cell as it is. The random-sample formula fills {size} cells below it.',
+  'usage.excelNoInverse':
+    'Excel has no inverse function for this distribution, so there is no built-in formula for the quantile or for a random sample.',
+  'usage.excelNone': 'Excel has no built-in function for this distribution.',
+  'usage.copy': 'Copy',
+  'usage.copied': 'Copied',
+  'usage.note.pdf': 'Density at x = {at}',
+  'usage.note.pmf': 'P(X = {at})',
+  'usage.note.cdf': 'P(X ≤ {at})',
+  'usage.note.quantile': 'Quantile: the x with P(X ≤ x) = {q}',
+  'usage.note.quantileDiscrete': 'Quantile: the smallest k with P(X ≤ k) ≥ {q}',
+  'usage.note.moments': 'Mean and variance',
+  'usage.note.momentsEach': 'Mean and variance of each component',
+  'usage.note.sample': '{size} random values',
+  'usage.note.sampleScipy': '{size} random values with SciPy',
+  'usage.note.sampleRowsScipy': '{size} random draws with SciPy, one per row',
+  'usage.note.sampleNumpy': 'The same with NumPy alone',
+  'usage.note.jointPdf': 'Joint density at {at}',
+  'usage.note.jointPmf': 'P({at})',
+  'usage.note.jointCdf': 'P(X ≤ x, Y ≤ y) at {at}',
+  'usage.note.covariance': 'Covariance matrix',
+  'usage.note.scaleNotRate': 'SciPy and NumPy take the scale, which is 1 / rate',
+  'usage.note.countsTrials': 'Both count the trials up to the first success: k = 1, 2, …',
+  'usage.note.countsFailures': 'Both count the failures before the r-th success: k = 0, 1, …',
+  'usage.note.hypergeomScipy': 'Argument order: population size, successes in it, draws',
+  'usage.note.hypergeomNumpy': 'NumPy takes: successes, failures, draws',
+  'usage.note.upperExcluded': 'The upper bound is excluded, hence b + 1',
+  'usage.note.paretoShift': "NumPy's pareto starts at 0: add 1, then scale by x_m",
+  'usage.note.sumToOne': 'The three values must sum to 1',
+  'usage.note.countsSumToN': 'The three counts must sum to n',
+  'usage.note.tFromNormal': 'With NumPy alone: normal pairs divided by a chi-square scale',
+
   'biv.density': 'density',
   'biv.probability': 'probability',
   'biv.marginalOf': 'marginal of {name}',
@@ -161,13 +199,17 @@ export const ui = {
   'clt.empty': 'Add sample means to build the histogram. Start with n = 1, then increase n.',
   'clt.zoomNote':
     'The horizontal axis is rescaled to about 4.5 standard errors on each side, so it narrows as n grows.',
+  'clt.outside': 'Sample means outside the range shown: {count}.',
   'clt.note.uniform': 'Symmetric and bounded: the normal shape appears by about $n = 5$.',
   'clt.note.exponential': 'Strongly skewed: the averages stay visibly skewed until $n$ is around 30.',
   'clt.note.bernoulli':
-    'Only two outcomes, and unbalanced: the averages are discrete and skewed for small $n$.',
-  'clt.note.beta': 'U-shaped, with most mass at the two ends: the averages still become bell-shaped.',
-  'clt.note.poisson': 'A discrete count distribution with a long right tail.',
-  'clt.note.lognormal': 'Heavy right tail: convergence is slow, so try large $n$.',
+    'Only two outcomes. At the starting value $p = 0.15$ they are unbalanced, so the averages are discrete and skewed for small $n$; nearer $p = 0.5$ the bell shape appears sooner.',
+  'clt.note.beta':
+    'At the starting values $\\alpha = \\beta = 0.5$ it is U-shaped, with most mass at the two ends, and the averages still become bell-shaped. With both parameters above 1 it has a single hump.',
+  'clt.note.poisson':
+    'A discrete count distribution. At the starting value $\\lambda = 1.5$ it has a long right tail; for larger $\\lambda$ it is already close to normal.',
+  'clt.note.lognormal':
+    'At the starting value $\\sigma = 1$ the right tail is heavy and convergence is slow, so try large $n$. A smaller $\\sigma$ converges much faster.',
   'clt.note.cauchy':
     'A counter-example. The Cauchy distribution has no mean or variance, so the theorem does not apply: the average of $n$ draws is exactly as spread out as a single draw.',
 } as const;

@@ -108,6 +108,16 @@ export function formatNumber(x: number, digits = 4): string {
   return text.replace('-', '−');
 }
 
+/**
+ * A number as LaTeX. Very small and very large values become a × 10^b:
+ * written as "1e-5" they would be typeset as 1 times e minus 5.
+ */
+export function texNumber(x: number): string {
+  return formatNumber(x)
+    .replace(/−/g, '-')
+    .replace(/e(-?\d+)$/, String.raw` \times 10^{$1}`);
+}
+
 /** Number of elements of a sorted array that are <= x. */
 export function countAtMost(sorted: ArrayLike<number>, x: number): number {
   let lo = 0;

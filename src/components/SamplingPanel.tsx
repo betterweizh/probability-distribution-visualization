@@ -19,7 +19,10 @@ interface Props {
   hint: string;
 }
 
-/** Controls for drawing a random sample, and a comparison of its moments with theory. */
+/**
+ * Controls for drawing a random sample, and a comparison of its moments with theory.
+ * A full-width card that sits under the figure.
+ */
 export function SamplingPanel({
   sizes,
   size,
@@ -32,10 +35,8 @@ export function SamplingPanel({
 }: Props) {
   const { t } = useI18n();
   return (
-    <section className="card panel">
-      <div className="panel-head">
-        <h3>{t('sample.title')}</h3>
-      </div>
+    <section className="card sampling">
+      <h2>{t('sample.title')}</h2>
       <div className="field-row">
         <label className="field field-narrow">
           <span>{t('sample.size')}</span>
@@ -57,7 +58,7 @@ export function SamplingPanel({
         )}
       </div>
 
-      {hasSample ? (
+      {hasSample && rows.length > 0 ? (
         <table className="mini-table">
           <thead>
             <tr>

@@ -12,6 +12,7 @@ import {
   paramsTex,
 } from '../components/Sections';
 import { Tex } from '../components/Tex';
+import { UsageCode } from '../components/UsageCode';
 import { ValueTable } from '../components/ValueTable';
 import { fullStats, quantile, sampleMany } from '../distributions/core';
 import type { Interval, Params, Stats, UnivariateDistribution } from '../distributions/types';
@@ -239,30 +240,26 @@ export function UnivariatePage({ dist }: { dist: UnivariateDistribution }) {
             visible={showInterval}
             onVisibleChange={setShowInterval}
           />
-
-          <SamplingPanel
-            sizes={SAMPLE_SIZES}
-            size={sampleSize}
-            onSizeChange={setSampleSize}
-            hasSample={sample !== null}
-            onDraw={() => setSeed(randomSeed())}
-            onClear={() => setSeed(null)}
-            hint={t('sample.hint')}
-            rows={
-              observed
-                ? [
-                    { label: t('attrs.mean'), theory: stats.mean, observed: observed.mean },
-                    {
-                      label: t('attrs.variance'),
-                      theory: stats.variance,
-                      observed: observed.variance,
-                    },
-                  ]
-                : []
-            }
-          />
         </div>
       </section>
+
+      <SamplingPanel
+        sizes={SAMPLE_SIZES}
+        size={sampleSize}
+        onSizeChange={setSampleSize}
+        hasSample={sample !== null}
+        onDraw={() => setSeed(randomSeed())}
+        onClear={() => setSeed(null)}
+        hint={t('sample.hint')}
+        rows={
+          observed
+            ? [
+                { label: t('attrs.mean'), theory: stats.mean, observed: observed.mean },
+                { label: t('attrs.variance'), theory: stats.variance, observed: observed.variance },
+              ]
+            : []
+        }
+      />
 
       <section className="card">
         <h2>{t('formulas.title')}</h2>
@@ -320,6 +317,7 @@ export function UnivariatePage({ dist }: { dist: UnivariateDistribution }) {
 
       <ProseSections dist={dist} />
       <RelatedDistributions dist={dist} />
+      <UsageCode dist={dist} />
     </article>
   );
 }

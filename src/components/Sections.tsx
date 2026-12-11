@@ -70,7 +70,7 @@ export function ProseSections({ dist }: { dist: Distribution }) {
   const { t, content } = useI18n();
   const text = content(dist.id);
   return (
-    <div className="two-column">
+    <>
       <section className="card">
         <h2>{t('props.title')}</h2>
         <ul className="prose-list">
@@ -91,7 +91,7 @@ export function ProseSections({ dist }: { dist: Distribution }) {
           ))}
         </ul>
       </section>
-    </div>
+    </>
   );
 }
 
@@ -105,7 +105,7 @@ export function RelatedDistributions({ dist }: { dist: Distribution }) {
         <h2>{t('related.title')}</h2>
         <Link to={`/relationships?focus=${dist.id}`}>{t('related.viewMap')}</Link>
       </div>
-      <ul className="related-list">
+      <ul className="related-list stacked">
         {related.map((r) => {
           const outgoing = r.from === dist.id;
           const other = outgoing ? r.to : r.from;

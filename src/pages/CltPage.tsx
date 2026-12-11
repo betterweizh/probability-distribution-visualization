@@ -1,15 +1,16 @@
 import { scaleLinear } from 'd3-scale';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { DistributionChart, type ChartSeries } from '../components/DistributionChart';
+import { ParamControls } from '../components/ParamControls';
 import { paramsTex } from '../components/Sections';
 import { RichText, Tex } from '../components/Tex';
 import { getDistribution } from '../distributions';
-import { sampleMany } from '../distributions/core';
+import { sampleMany, sanitizeParams } from '../distributions/core';
 import type { Params, UnivariateDistribution } from '../distributions/types';
 import { useElementWidth } from '../hooks';
 import { useI18n } from '../i18n';
 import type { UiKey } from '../i18n/types';
-import { formatNumber, linspace } from '../math/numeric';
+import { formatNumber, linspace, texNumber } from '../math/numeric';
 import { mulberry32, randomSeed } from '../math/random';
 import { normalPdf } from '../math/special';
 
@@ -30,6 +31,10 @@ const SOURCES: Source[] = [
 ];
 
 const MAX_MEANS = 200000;
+/** Half-width of the histogram, in standard errors of the sample mean. */
+const ZOOM = 4.5;
+/** An end of the source's support this many standard errors from the mean is still shown. */
+const REACH = 20;
 const MARGIN = { top: 30, right: 18, bottom: 40, left: 54 };
 
 interface Bin {
@@ -39,38 +44,52 @@ interface Bin {
   density: number;
 }
 
-/** Histogram of sample means. Discrete sources get bins aligned to the lattice k/n. */
-function binMeans(
-  means: number[],
-  range: [number, number],
-  n: number,
-  discrete: boolean,
-): Bin[] {
-  const [lo, hi] = range;
+/** The x-range of the histogram and the bins that divide it. */
+interface Layout {
+  range: [number, number];
+  first: number;
+  width: number;
+  count: number;
+}
+
+/**
+ * Lays out the bins over the wanted range. The sample mean of a discrete source
+ * only takes the values k/n, so its bins are centred on them, and the range is
+ * stretched to whole bins so that no bar is drawn past the axes.
+ */
+function histogramLayout([lo, hi]: [number, number], n: number, discrete: boolean): Layout {
+  if (!discrete) return { range: [lo, hi], first: lo, width: (hi - lo) / 45, count: 45 };
+  const firstAtom = Math.ceil(lo * n - 1e-9);
+  const atoms = Math.max(1, Math.floor(hi * n + 1e-9) - firstAtom + 1);
+  // Merge neighbouring values when there are too many for one bar each.
+  const multiple = Math.ceil(atoms / 50);
+  const width = multiple / n;
+  const first = (firstAtom - 0.5) / n;
+  const count = Math.ceil(atoms / multiple);
+  return { range: [Math.min(lo, first), Math.max(hi, first + count * width)], first, width, count };
+}
+
+/** Histogram of sample means, and the number of means that lie outside its range. */
+function binMeans(means: number[], layout: Layout): { bins: Bin[]; outside: number } {
+  const { first, width, count } = layout;
   const total = means.length;
-  if (total === 0) return [];
-  let first = lo;
-  let width = (hi - lo) / 45;
-  let count = 45;
-  if (discrete) {
-    const atoms = (hi - lo) * n;
-    const multiple = Math.max(1, Math.ceil(atoms / 50));
-    width = multiple / n;
-    first = (Math.ceil(lo * n) - 0.5) / n;
-    count = Math.ceil((hi - first) / width);
-  }
+  if (total === 0) return { bins: [], outside: 0 };
   const counts = new Array<number>(count).fill(0);
+  let outside = 0;
   for (const mean of means) {
     const index = Math.floor((mean - first) / width);
     if (index >= 0 && index < count) counts[index]++;
+    else outside++;
   }
-  return counts.map((c, i) => ({
+  const bins = counts.map((c, i) => ({
     x0: first + i * width,
     x1: first + (i + 1) * width,
     count: c,
     density: c / (total * width),
   }));
+  return { bins, outside };
 }
+
 
 interface MeansChartProps {
   bins: Bin[];
@@ -203,31 +222,55 @@ function MeansChart({ bins, range, curve, ariaLabel }: MeansChartProps) {
 export function CltPage() {
   const { t, content } = useI18n();
   const [sourceIndex, setSourceIndex] = useState(0);
+  /** Parameters of the source; they start at the preset and follow the sliders. */
+  const [params, setParams] = useState<Params>(SOURCES[0].params);
   const [n, setN] = useState(5);
   const [means, setMeans] = useState<number[]>([]);
   const rng = useRef(mulberry32(randomSeed()));
 
   const source = SOURCES[sourceIndex];
   const dist = getDistribution(source.id) as UnivariateDistribution;
-  const stats = useMemo(() => dist.stats(source.params), [dist, source]);
+  const stats = useMemo(() => dist.stats(params), [dist, params]);
   const regular = Number.isFinite(stats.variance);
   const mu = stats.mean;
   const se = Math.sqrt(stats.variance / n);
+  const atPreset = dist.params.every((def) => params[def.key] === source.params[def.key]);
 
-  const range: [number, number] = regular ? [mu - 4.5 * se, mu + 4.5 * se] : [-10, 10];
-  // The mean of n standard Cauchy variables is again standard Cauchy.
+  // Means collected so far belong to the old settings, so every change starts afresh.
+  const changeSource = (index: number) => {
+    setSourceIndex(index);
+    setParams(SOURCES[index].params);
+    setMeans([]);
+  };
+  const changeParams = (next: Params, changed?: string) => {
+    const clean = sanitizeParams(dist, next, changed);
+    // A value that is clamped back to the current one changes nothing: keep the means.
+    if (dist.params.every((def) => clean[def.key] === params[def.key])) return;
+    setParams(clean);
+    setMeans([]);
+  };
+
+  const layout = useMemo(() => {
+    // Without a variance (the Cauchy) there is no standard error to zoom by.
+    if (!regular) {
+      return histogramLayout([params.x0 - 10 * params.gamma, params.x0 + 10 * params.gamma], n, false);
+    }
+    // A sample mean cannot leave the support of the source. While an end of the support
+    // is near enough (small n), show all of it, so that no possible mean is left out.
+    const [s0, s1] = dist.support(params);
+    const lo = Math.min(mu - ZOOM * se, s0 >= mu - REACH * se ? s0 : Infinity);
+    const hi = Math.max(mu + ZOOM * se, s1 <= mu + REACH * se ? s1 : -Infinity);
+    return histogramLayout([lo, hi], n, dist.kind === 'discrete');
+  }, [dist, params, n, regular, mu, se]);
+  const range = layout.range;
+  // The mean of n Cauchy variables has the same Cauchy distribution as each of them.
   const curve = (value: number) =>
-    regular ? normalPdf((value - mu) / se) / se : dist.pdf(value, source.params);
+    regular ? normalPdf((value - mu) / se) / se : dist.pdf(value, params);
 
-  const bins = useMemo(
-    () => binMeans(means, range, n, dist.kind === 'discrete'),
-    // The range is determined by the source and n.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [means, n, dist, source],
-  );
+  const { bins, outside } = useMemo(() => binMeans(means, layout), [means, layout]);
 
   const addMeans = (count: number) => {
-    const draws = sampleMany(dist, source.params, count * n, rng.current);
+    const draws = sampleMany(dist, params, count * n, rng.current);
     const added = new Array<number>(count);
     for (let i = 0; i < count; i++) {
       let sum = 0;
@@ -251,19 +294,21 @@ export function CltPage() {
     () => [
       {
         id: 'source',
-        params: source.params,
+        params,
         color: 'var(--series-1)',
-        label: paramsTex(dist.params, source.params),
+        label: paramsTex(dist.params, params),
       },
     ],
-    [dist, source],
+    [dist, params],
   );
 
   const theoryTex = regular
-    ? String.raw`\bar{X}_n \approx \mathcal{N}\!\left(\mu,\ \dfrac{\sigma^2}{n}\right) = \mathcal{N}\!\left(${formatNumber(
+    ? String.raw`\bar{X}_n \approx \mathcal{N}\!\left(\mu,\ \dfrac{\sigma^2}{n}\right) = \mathcal{N}\!\left(${texNumber(
         mu,
-      ).replace('−', '-')},\ ${formatNumber(se * se).replace('−', '-')}\right)`
-    : String.raw`\bar{X}_n \sim \operatorname{Cauchy}(0, 1) \quad \text{for every } n`;
+      )},\ ${texNumber(se * se)}\right)`
+    : String.raw`\bar{X}_n \sim \operatorname{Cauchy}(x_0, \gamma) = \operatorname{Cauchy}(${texNumber(
+        params.x0,
+      )}, ${texNumber(params.gamma)}) \quad \text{for every } n`;
 
   return (
     <article className="page">
@@ -280,27 +325,52 @@ export function CltPage() {
       </header>
 
       <section className="explorer">
-        <div className="card explorer-chart">
-          <div className="toolbar">
-            <ul className="legend legend-inline">
-              <li>
-                <span className="swatch-key" />
-                {t('clt.legendMeans', { count: means.length.toLocaleString() })}
-              </li>
-              <li>
-                <span className="line-key" style={{ background: 'var(--series-1)' }} />
-                {regular ? t('clt.legendNormal') : t('clt.legendCauchy')}
-              </li>
-            </ul>
+        <div className="explorer-main">
+          <div className="card explorer-chart">
+            <div className="toolbar">
+              <ul className="legend legend-inline">
+                <li>
+                  <span className="swatch-key" />
+                  {t('clt.legendMeans', { count: means.length.toLocaleString() })}
+                </li>
+                <li>
+                  <span className="line-key" style={{ background: 'var(--series-1)' }} />
+                  {regular ? t('clt.legendNormal') : t('clt.legendCauchy')}
+                </li>
+              </ul>
+            </div>
+            <MeansChart
+              bins={bins}
+              range={range}
+              curve={curve}
+              ariaLabel={t('clt.chartLabel')}
+            />
+            <Tex block>{theoryTex}</Tex>
+            {/* The zoom note is about standard errors, which the Cauchy does not have. */}
+            {(means.length === 0 || regular) && (
+              <p className="hint">{means.length === 0 ? t('clt.empty') : t('clt.zoomNote')}</p>
+            )}
+            {outside > 0 && (
+              <p className="hint">{t('clt.outside', { count: outside.toLocaleString() })}</p>
+            )}
           </div>
-          <MeansChart
-            bins={bins}
-            range={range}
-            curve={curve}
-            ariaLabel={t('clt.chartLabel')}
-          />
-          <Tex block>{theoryTex}</Tex>
-          <p className="hint">{means.length === 0 ? t('clt.empty') : t('clt.zoomNote')}</p>
+
+          {/* Same card width and plot margins as the histogram above, so the two plots line up. */}
+          <section className="card explorer-chart">
+            <div className="panel-head">
+              <h3>{t('clt.sourceTitle')}</h3>
+              <span className="notation">
+                <Tex>{sourceSeries[0].label}</Tex>
+              </span>
+            </div>
+            <DistributionChart
+              dist={dist}
+              series={sourceSeries}
+              mode="pdf"
+              ariaLabel={content(source.id).name}
+              compact
+            />
+          </section>
         </div>
 
         <div className="explorer-side">
@@ -312,10 +382,7 @@ export function CltPage() {
               <span>{t('clt.source')}</span>
               <select
                 value={sourceIndex}
-                onChange={(event) => {
-                  setSourceIndex(Number(event.target.value));
-                  setMeans([]);
-                }}
+                onChange={(event) => changeSource(Number(event.target.value))}
               >
                 {SOURCES.map((option, index) => (
                   <option key={option.id} value={index}>
@@ -327,7 +394,23 @@ export function CltPage() {
             <p className="hint">
               <RichText>{t(source.note)}</RichText>
             </p>
-            <div className="param">
+            <ParamControls
+              defs={dist.params}
+              params={params}
+              descriptions={content(source.id).params}
+              onChange={(key, value) => changeParams({ ...params, [key]: value }, key)}
+            />
+            <div className="button-row">
+              <button
+                type="button"
+                className="button button-small"
+                disabled={atPreset}
+                onClick={() => changeParams(source.params)}
+              >
+                {t('page.reset')}
+              </button>
+            </div>
+            <div className="param divider">
               <label className="param-label" htmlFor="clt-n">
                 <span className="param-symbol">
                   <Tex>n</Tex>
@@ -412,22 +495,6 @@ export function CltPage() {
             <p className="hint">
               <RichText>{t('clt.compareHint')}</RichText>
             </p>
-          </section>
-
-          <section className="card panel">
-            <div className="panel-head">
-              <h3>{t('clt.sourceTitle')}</h3>
-              <span className="notation">
-                <Tex>{sourceSeries[0].label}</Tex>
-              </span>
-            </div>
-            <DistributionChart
-              dist={dist}
-              series={sourceSeries}
-              mode="pdf"
-              ariaLabel={content(source.id).name}
-              compact
-            />
           </section>
         </div>
       </section>

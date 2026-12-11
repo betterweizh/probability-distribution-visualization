@@ -467,6 +467,21 @@ input[type='range'] {
   padding-top: 12px;
 }
 
+/* The random-sampling card under the figure. */
+.sampling {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sampling > h2 {
+  margin-bottom: 2px;
+}
+
+.sampling .mini-table {
+  max-width: 440px;
+}
+
 .result {
   font-size: 1.12rem;
   overflow-x: auto;
@@ -495,6 +510,8 @@ input[type='range'] {
   min-width: 0;
 }
 
+/* A column of full-width charts beside the side panels. */
+.explorer-main,
 .explorer-side {
   display: flex;
   flex-direction: column;
@@ -1030,12 +1047,6 @@ table {
   font-size: 0.9rem;
 }
 
-.two-column {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
 .prose-list {
   margin: 0;
   padding-left: 20px;
@@ -1082,6 +1093,82 @@ table {
   font-weight: 400;
   font-size: 0.86rem;
   color: var(--ink-2);
+}
+
+/* One relationship per row, on the distribution pages. */
+.related-list.stacked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.related-list.stacked .related-label {
+  margin-left: 8px;
+}
+
+/* ----- Code examples ------------------------------------------------------- */
+.usage-intro {
+  color: var(--ink-2);
+  max-width: 76ch;
+}
+
+.usage-block {
+  margin-top: 18px;
+}
+
+.usage-block > .panel-head {
+  min-height: 30px;
+  margin-bottom: 8px;
+}
+
+.usage-block .formulas + .hint {
+  margin-top: 12px;
+}
+
+.button-small {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+}
+
+.code,
+.excel-formula code {
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.code {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  line-height: 1.65;
+  tab-size: 4;
+}
+
+.code code {
+  font: inherit;
+}
+
+.code-comment {
+  color: var(--ink-2);
+}
+
+.excel-formula {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.excel-formula code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.excel-formula .button {
+  flex: none;
 }
 
 /* ----- Home ---------------------------------------------------------------- */
@@ -1257,10 +1344,6 @@ table {
   .main {
     margin-left: 0;
     padding: calc(var(--topbar-height) + 20px) 16px 48px;
-  }
-
-  .two-column {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .formula-row {

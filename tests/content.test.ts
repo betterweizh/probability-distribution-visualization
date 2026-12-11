@@ -7,6 +7,7 @@ import { ui as englishUi } from '../src/i18n/locales/en/ui';
 import { zh } from '../src/i18n/locales/zh';
 import { localizeTex, texPhrasesIn } from '../src/i18n/tex';
 import type { LocaleBundle } from '../src/i18n/types';
+import { texNumber } from '../src/math/numeric';
 import calculatorSource from '../src/components/ProbabilityCalculator.tsx?raw';
 import cltSource from '../src/pages/CltPage.tsx?raw';
 
@@ -45,6 +46,23 @@ function expectValidProse(text: string, where: string): void {
 describe('formulas', () => {
   it('are valid LaTeX', () => {
     for (const { where, tex } of codeTex) expectValidTex(tex, where);
+  });
+});
+
+describe('texNumber', () => {
+  it('writes ordinary numbers as they are', () => {
+    expect(texNumber(0)).toBe('0');
+    expect(texNumber(0.6827)).toBe('0.6827');
+    expect(texNumber(-1.5)).toBe('-1.5');
+  });
+
+  it('writes very small and very large numbers as a power of ten', () => {
+    expect(texNumber(2.867e-7)).toBe(String.raw`2.867 \times 10^{-7}`);
+    expect(texNumber(-3e-5)).toBe(String.raw`-3 \times 10^{-5}`);
+    expect(texNumber(1.5e6)).toBe(String.raw`1.5 \times 10^{6}`);
+    for (const value of [2.867e-7, -3e-5, 1.5e6, 1e-10]) {
+      expectValidTex(`P(X \\le 1) = ${texNumber(value)}`, String(value));
+    }
   });
 });
 

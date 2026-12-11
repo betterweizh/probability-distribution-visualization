@@ -10,6 +10,7 @@ import {
   RelatedDistributions,
 } from '../components/Sections';
 import { Tex } from '../components/Tex';
+import { UsageCode } from '../components/UsageCode';
 import type { BivariateDistribution, BivariateStats } from '../distributions/types';
 import { useUrlParams } from '../hooks';
 import { useI18n } from '../i18n';
@@ -180,19 +181,19 @@ export function BivariatePage({ dist }: { dist: BivariateDistribution }) {
             </div>
             <p className="hint">{t('biv.conditionalHint')}</p>
           </section>
-
-          <SamplingPanel
-            sizes={SAMPLE_SIZES}
-            size={sampleSize}
-            onSizeChange={setSampleSize}
-            hasSample={sample !== null}
-            onDraw={() => setSeed(randomSeed())}
-            onClear={() => setSeed(null)}
-            hint={t('biv.sampleHint')}
-            rows={[]}
-          />
         </div>
       </section>
+
+      <SamplingPanel
+        sizes={SAMPLE_SIZES}
+        size={sampleSize}
+        onSizeChange={setSampleSize}
+        hasSample={sample !== null}
+        onDraw={() => setSeed(randomSeed())}
+        onClear={() => setSeed(null)}
+        hint={t('biv.sampleHint')}
+        rows={[]}
+      />
 
       <section className="card">
         <h2>{t('biv.momentsTitle')}</h2>
@@ -257,6 +258,7 @@ export function BivariatePage({ dist }: { dist: BivariateDistribution }) {
 
       <ProseSections dist={dist} />
       <RelatedDistributions dist={dist} />
+      <UsageCode dist={dist} />
     </article>
   );
 }
